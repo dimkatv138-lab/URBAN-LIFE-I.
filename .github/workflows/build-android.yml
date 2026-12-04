@@ -14,11 +14,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install Android export templates and signing key
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable" "$HOME/.android"
+          curl -L --fail -o /tmp/godot_templates.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          unzip -p /tmp/godot_templates.tpz templates/android_debug.apk > "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
+          unzip -p /tmp/godot_templates.tpz templates/android_release.apk > "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" -noprompt
+
       - name: Import project
         run: godot --headless --editor --path . --quit
 
       - name: Build APK
+        shell: bash
         run: |
+          set -euxo pipefail
+          export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
+          export PATH="$JAVA_HOME/bin:$PATH"
           mkdir -p build
           godot --headless --path . --export-debug "Android" build/URBAN_LIFE_I_ALPHA_0_9.apk
 
