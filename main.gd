@@ -85,17 +85,24 @@ func _axis(action: String, axis: JoyAxis, direction: float):
     InputMap.action_add_event(action, event)
 
 func _box(n: String, pos: Vector3, size: Vector3, color: Color):
+    var body := StaticBody3D.new()
+    body.name = n
+    body.position = pos
     var node := MeshInstance3D.new()
-    node.name = n
-    node.position = pos
     var mesh := BoxMesh.new()
     mesh.size = size
     node.mesh = mesh
     var material := StandardMaterial3D.new()
     material.albedo_color = color
     node.material_override = material
-    add_child(node)
-    return node
+    body.add_child(node)
+    var collision := CollisionShape3D.new()
+    var box_shape := BoxShape3D.new()
+    box_shape.size = size
+    collision.shape = box_shape
+    body.add_child(collision)
+    add_child(body)
+    return body
 
 func _make_world():
     _box("Земля", Vector3(0,-0.15,0), Vector3(180,0.2,180), Color(0.20,0.38,0.22))
@@ -234,6 +241,33 @@ func _make_ui():
     panel_text.size = Vector2(570,370)
     panel_text.add_theme_font_size_override("font_size", 20)
     panel.add_child(panel_text)
+    _add_touch_button(layer, "↑", Vector2(112, 520), "move_forward")
+    _add_touch_button(layer, "↓", Vector2(112, 630), "move_back")
+    _add_touch_button(layer, "←", Vector2(52, 575), "move_left")
+    _add_touch_button(layer, "→", Vector2(172, 575), "move_right")
+    _add_touch_button(layer, "БЕГ", Vector2(235, 625), "sprint")
+    _add_touch_button(layer, "ДЕЙСТВИЕ", Vector2(1080, 570), "interact")
+    _add_touch_button(layer, "ТЕЛЕФОН", Vector2(1080, 475), "phone")
+    _add_touch_button(layer, "ГАЗ", Vector2(965, 625), "accelerate")
+    _add_touch_button(layer, "ТОРМОЗ", Vector2(965, 525), "brake")
+
+func _add_touch_button(layer: CanvasLayer, caption: String, pos: Vector2, action: String):
+    var button := Button.new()
+    button.text = caption
+    button.position = pos
+    button.size = Vector2(100, 78)
+    button.add_theme_font_size_override("font_size", 18)
+    button.modulate = Color(1, 1, 1, 0.82)
+    button.focus_mode = Control.FOCUS_NONE
+    button.button_down.connect(_touch_action_down.bind(action))
+    button.button_up.connect(_touch_action_up.bind(action))
+    layer.add_child(button)
+
+func _touch_action_down(action: String):
+    Input.action_press(action)
+
+func _touch_action_up(action: String):
+    Input.action_release(action)
 
 func update_hud():
     var mode := "Пешком"
