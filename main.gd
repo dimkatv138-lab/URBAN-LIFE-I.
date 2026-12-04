@@ -84,243 +84,391 @@ func _axis(action: String, axis: JoyAxis, direction: float):
     event.axis_value = direction
     InputMap.action_add_event(action, event)
 
-func _make_world():
-    var world := WorldEnvironment.new()
-    var environment := Environment.new()
-    environment.background_mode = Environment.BG_SKY
-    environment.sky = Sky.new()
-    environment.sky.sky_material = ProceduralSkyMaterial.new()
-    environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    environment.ambient_light_color = Color(0.65, 0.72, 0.82)
-    environment.ambient_light_energy = 0.8
-    world.environment = environment
-    add_child(world)
-
-    var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-50, -30, 0)
-    sun.light_energy = 1.2
-    add_child(sun)
-
-    var ground := MeshInstance3D.new()
-    var plane := PlaneMesh.new()
-    plane.size = Vector2(180, 180)
-    ground.mesh = plane
-    var ground_mat := StandardMaterial3D.new()
-    ground_mat.albedo_color = Color(0.18, 0.35, 0.2)
-    ground.material_override = ground_mat
-    ground.position.y = -0.1
-    add_child(ground)
-
-    _make_road(Vector3(0, 0.02, 0), Vector3(12, 0.1, 150))
-    _make_road(Vector3(0, 0.03, 0), Vector3(150, 0.1, 12))
-    for i in range(8):
-        var building := MeshInstance3D.new()
-        var mesh := BoxMesh.new()
-        mesh.size = Vector3(8 + (i % 3) * 2, 8 + (i % 4) * 2, 8)
-        building.mesh = mesh
-        var mat := StandardMaterial3D.new()
-        mat.albedo_color = [Color(0.55,0.57,0.62), Color(0.68,0.58,0.45), Color(0.42,0.5,0.58)][i % 3]
-        building.material_override = mat
-        building.position = Vector3(-22 if i % 2 == 0 else 22, mesh.size.y / 2.0, -35 + i * 10)
-        add_child(building)
-
-func _make_road(pos: Vector3, size: Vector3):
-    var road := MeshInstance3D.new()
+func _box(n: String, pos: Vector3, size: Vector3, color: Color):
+    var node := MeshInstance3D.new()
+    node.name = n
+    node.position = pos
     var mesh := BoxMesh.new()
     mesh.size = size
-    road.mesh = mesh
+    node.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    node.material_override = material
+    add_child(node)
+    return node
+
+func _make_world():
+    _box("Земля", Vector3(0,-0.15,0), Vector3(180,0.2,180), Color(0.20,0.38,0.22))
+    _box("Главная дорога", Vector3(0,0,0), Vector3(12,0.08,150), Color(0.12,0.12,0.13))
+    for i in range(8):
+        _box("Городской дом", Vector3(-22 + (i%4)*14,2,-25 - int(i/4)*18), Vector3(9,4,9), Color(0.65,0.56,0.43))
+    for i in range(12):
+        _make_tree(Vector3(28 + (i%4)*7,0,-30 - int(i/4)*10))
+    _box("Дом игрока", Vector3(18,2,12), Vector3(12,4,10), Color(0.55,0.48,0.4))
+    _box("Гараж", Vector3(18,1.5,25), Vector3(14,3,9), Color(0.32,0.34,0.38))
+    _box("Склад", Vector3(-30,2,25), Vector3(14,4,12), Color(0.42,0.48,0.55))
+    _box("Магазин", Vector3(-30,2,-15), Vector3(12,4,10), Color(0.35,0.58,0.48))
+    _box("Больница", Vector3(32,2,35), Vector3(16,4,13), Color(0.82,0.82,0.84))
+    _box("Пляж", Vector3(0,-0.03,72), Vector3(180,0.05,30), Color(0.78,0.68,0.45))
+    _box("Полицейский участок", Vector3(-48,2,-20), Vector3(14,4,12), Color(0.25,0.36,0.55))
+    _box("АЗС", Vector3(35,1.5,-20), Vector3(18,3,14), Color(0.85,0.72,0.25))
+    _box("Навес АЗС", Vector3(35,4,-20), Vector3(16,0.5,10), Color(0.9,0.15,0.12))
+    _box("Новый дом", Vector3(52,2,10), Vector3(13,4,11), Color(0.62,0.52,0.42))
+
+func _make_tree(pos: Vector3):
+    _box("Ствол", pos + Vector3(0,1.5,0), Vector3(0.8,3,0.8), Color(0.3,0.18,0.08))
+    var crown := MeshInstance3D.new()
+    crown.position = pos + Vector3(0,3.6,0)
+    var mesh := SphereMesh.new()
+    mesh.radius = 2.2
+    mesh.height = 4.4
+    crown.mesh = mesh
     var mat := StandardMaterial3D.new()
-    mat.albedo_color = Color(0.12, 0.13, 0.15)
-    road.material_override = mat
-    road.position = pos
-    add_child(road)
+    mat.albedo_color = Color(0.08,0.3,0.1)
+    crown.material_override = mat
+    add_child(crown)
 
 func _make_player():
     player = CharacterBody3D.new()
     player.name = "Player"
-    var mesh := MeshInstance3D.new()
+    player.position = Vector3(0,1,0)
+    var body := MeshInstance3D.new()
     var capsule := CapsuleMesh.new()
     capsule.height = 1.8
-    capsule.radius = 0.35
-    mesh.mesh = capsule
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = Color(0.2, 0.45, 0.85)
-    mesh.material_override = mat
-    player.add_child(mesh)
-    var collision := CollisionShape3D.new()
-    var shape := CapsuleShape3D.new()
-    shape.height = 1.8
-    shape.radius = 0.35
-    collision.shape = shape
-    player.add_child(collision)
-    player.position = Vector3(0, 1, 8)
+    body.mesh = capsule
+    body.position.y = 0.9
+    player.add_child(body)
+    var shape := CollisionShape3D.new()
+    var cs := CapsuleShape3D.new()
+    cs.height = 1.8
+    shape.shape = cs
+    shape.position.y = 0.9
+    player.add_child(shape)
+    var camera := Camera3D.new()
+    camera.position = Vector3(0,4,7)
+    camera.rotation_degrees.x = -18
+    player.add_child(camera)
     add_child(player)
 
-    var camera := Camera3D.new()
-    camera.position = Vector3(0, 4, 7)
-    camera.rotation_degrees = Vector3(-18, 0, 0)
-    camera.current = true
-    player.add_child(camera)
-
 func _make_cars():
-    _create_car("Седан", Vector3(5, 0.8, 5), Color(0.7, 0.12, 0.1), 18.0)
-    _create_car("Спорткупе", Vector3(-5, 0.8, 5), Color(0.1, 0.25, 0.8), 26.0)
+    _spawn_car("Седан", Vector3(4,0.6,3), Color(0.12,0.35,0.8), 13.0)
+    _spawn_car("Спорткупе", Vector3(8,0.6,3), Color(0.8,0.12,0.1), 18.0)
 
-func _create_car(car_name: String, pos: Vector3, car_color: Color, max_speed: float):
+func _spawn_car(car_name: String, pos: Vector3, color: Color, max_speed: float):
     var car := CharacterBody3D.new()
     car.name = car_name
+    car.position = pos
     car.set_meta("max_speed", max_speed)
     car.set_meta("speed", 0.0)
     var body := MeshInstance3D.new()
-    var box := BoxMesh.new()
-    box.size = Vector3(2.0, 0.8, 4.0)
-    body.mesh = box
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(2.1,0.9,4.0)
+    body.mesh = mesh
     var mat := StandardMaterial3D.new()
-    mat.albedo_color = car_color
+    mat.albedo_color = color
     body.material_override = mat
+    body.position.y = 0.5
     car.add_child(body)
-    var collision := CollisionShape3D.new()
-    var shape := BoxShape3D.new()
-    shape.size = Vector3(2.0, 0.8, 4.0)
-    collision.shape = shape
-    car.add_child(collision)
-    car.position = pos
+    var roof := MeshInstance3D.new()
+    var roof_mesh := BoxMesh.new()
+    roof_mesh.size = Vector3(1.7,0.65,1.9)
+    roof.mesh = roof_mesh
+    roof.position = Vector3(0,1.2,-0.2)
+    roof.material_override = mat
+    car.add_child(roof)
+    var shape := CollisionShape3D.new()
+    var box := BoxShape3D.new()
+    box.size = Vector3(2.1,1.1,4.0)
+    shape.shape = box
+    shape.position.y = 0.55
+    car.add_child(shape)
     add_child(car)
     cars.append(car)
 
 func _make_people():
-    for i in range(5):
-        var person := MeshInstance3D.new()
-        var mesh := CapsuleMesh.new()
-        mesh.height = 1.7
-        mesh.radius = 0.3
-        person.mesh = mesh
-        var mat := StandardMaterial3D.new()
-        mat.albedo_color = Color(0.7, 0.55, 0.35)
-        person.material_override = mat
-        person.position = Vector3(-12 + i * 6, 0.9, -12 - (i % 2) * 6)
-        add_child(person)
+    _person("Житель", Vector3(-12,0,-10), Color(0.7,0.55,0.35))
+    _person("Продавец", Vector3(-30,0,-7), Color(0.2,0.65,0.4))
+    _person("Медик", Vector3(32,0,25), Color(0.9,0.9,0.9))
+    _person("Полицейский", Vector3(-48,0,-10), Color(0.15,0.25,0.75), true)
+
+func _person(label: String, pos: Vector3, color: Color, is_police := false):
+    var npc := Node3D.new()
+    npc.name = label
+    npc.position = pos
+    var mesh_node := MeshInstance3D.new()
+    var capsule := CapsuleMesh.new()
+    capsule.height = 1.8
+    mesh_node.mesh = capsule
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = color
+    mesh_node.material_override = mat
+    mesh_node.position.y = 0.9
+    npc.add_child(mesh_node)
+    var tag := Label3D.new()
+    tag.text = label
+    tag.position.y = 2.2
+    tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    npc.add_child(tag)
+    add_child(npc)
+    if is_police:
+        police = npc
 
 func _make_ui():
     var layer := CanvasLayer.new()
     add_child(layer)
     hud = Label.new()
-    hud.position = Vector2(20, 20)
-    hud.add_theme_font_size_override("font_size", 22)
+    hud.position = Vector2(20,18)
+    hud.add_theme_font_size_override("font_size", 20)
     layer.add_child(hud)
+    var help := Label.new()
+    help.text = "WASD / левый стик — движение | E / A — действие или сесть | W/S или RB/LB — газ/тормоз | P/Y — телефон"
+    help.position = Vector2(20,58)
+    layer.add_child(help)
     panel = Panel.new()
-    panel.position = Vector2(300, 150)
-    panel.size = Vector2(680, 360)
+    panel.position = Vector2(330,130)
+    panel.size = Vector2(620,420)
     panel.visible = false
     layer.add_child(panel)
     panel_text = Label.new()
-    panel_text.position = Vector2(20, 20)
-    panel_text.size = Vector2(640, 320)
-    panel_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    panel_text.position = Vector2(22,20)
+    panel_text.size = Vector2(570,370)
+    panel_text.add_theme_font_size_override("font_size", 20)
     panel.add_child(panel_text)
 
-func _physics_process(delta):
-    if active_car == null:
-        _walk(delta)
-    else:
-        _drive(delta)
-    _update_police(delta)
+func update_hud():
+    var mode := "Пешком"
+    if active_car:
+        mode = "За рулём: " + str(active_car.name)
+    hud.text = "URBAN LIFE I | $%d | HP %d | Бензин %.0f%% | %s" % [cash, health, fuel, mode]
 
-func _walk(delta):
-    var input_dir := Vector2(
-        Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
-        Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
-    )
-    if input_dir.length() > 1:
-        input_dir = input_dir.normalized()
-    var speed := 8.0 if Input.is_action_pressed("sprint") else 5.0
-    var direction := Vector3(input_dir.x, 0, input_dir.y)
-    player.velocity.x = direction.x * speed
-    player.velocity.z = direction.z * speed
-    player.velocity.y = -1.0
-    player.move_and_slide()
-    if Input.is_action_just_pressed("interact"):
-        _try_enter_car()
+func _physics_process(delta):
+    if active_car:
+        _drive_car(delta)
+    else:
+        _walk_player(delta)
     if Input.is_action_just_pressed("phone"):
-        _show_panel("Телефон\nБаланс: $%s\nЗдоровье: %s\nУровень розыска: %s" % [cash, health, wanted])
-    if Input.is_action_just_pressed("garage"):
-        _show_panel("Гараж\nМашины: " + ", ".join(owned_cars) + "\nВыбрана: " + selected_car)
-    if Input.is_action_just_pressed("close_panel"):
+        open_phone()
+    elif Input.is_action_just_pressed("garage"):
+        open_garage()
+    elif Input.is_action_just_pressed("interact"):
+        if active_car:
+            exit_car()
+        else:
+            try_enter_car_or_interact()
+    elif Input.is_action_just_pressed("close_panel"):
         panel.visible = false
 
-func _try_enter_car():
-    var nearest: CharacterBody3D = null
-    var best := 3.5
-    for car in cars:
-        var distance := player.global_position.distance_to(car.global_position)
-        if distance < best:
-            best = distance
-            nearest = car
-    if nearest != null:
-        active_car = nearest
-        player.visible = false
+    if wanted > 0 and police:
+        police_timer += delta
+        police.global_position = police.global_position.move_toward(player.global_position + Vector3(2,0,2), delta * (2.0 + wanted))
+        if police_timer > 35:
+            wanted = 0
+            police_timer = 0
+            update_hud()
 
-func _drive(delta):
-    if Input.is_action_just_pressed("exit_vehicle"):
-        player.global_position = active_car.global_position + Vector3(2.5, 0, 0)
-        player.visible = true
+func _walk_player(delta):
+    var move := Input.get_vector("move_left", "move_right", "move_forward", "move_back", 0.18)
+    var dir := Vector3(move.x, 0, move.y)
+    var speed := 9.0 if Input.is_action_pressed("sprint") else 5.0
+    player.velocity.x = dir.x * speed
+    player.velocity.z = dir.z * speed
+    if not player.is_on_floor():
+        player.velocity.y -= 22.0 * delta
+    else:
+        player.velocity.y = 0
+    player.move_and_slide()
+
+func _drive_car(delta):
+    if fuel <= 0.0:
         active_car.set_meta("speed", 0.0)
-        active_car = null
-        return
     var speed: float = active_car.get_meta("speed")
     var max_speed: float = active_car.get_meta("max_speed")
     if Input.is_action_pressed("accelerate") and fuel > 0:
-        speed = min(speed + 12.0 * delta, max_speed)
-        fuel = max(fuel - 0.15 * delta, 0.0)
+        speed = move_toward(speed, max_speed, 9.0 * delta)
+        fuel = maxf(0.0, fuel - 0.22 * delta)
     elif Input.is_action_pressed("brake"):
-        speed = max(speed - 20.0 * delta, 0.0)
+        speed = move_toward(speed, 0.0, 16.0 * delta)
     else:
-        speed = move_toward(speed, 0.0, 2.0 * delta)
-    active_car.set_meta("speed", speed)
-    var steer := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
-    active_car.rotation.y -= steer * delta * clamp(speed / 8.0, 0.2, 1.5)
-    active_car.velocity = -active_car.global_transform.basis.z * speed
+        speed = move_toward(speed, 0.0, 3.0 * delta)
+    var steering := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
+    if absf(speed) > 0.2:
+        active_car.rotate_y(-steering * delta * 1.6 * signf(speed))
+    var forward := -active_car.global_transform.basis.z
+    active_car.velocity.x = forward.x * speed
+    active_car.velocity.z = forward.z * speed
+    active_car.velocity.y = -1.0
     active_car.move_and_slide()
-    if active_car.global_position.distance_to(Vector3(0, 0, 0)) < 5 and fuel < 100:
-        if Input.is_action_just_pressed("interact"):
-            fuel = min(fuel + 25.0, 100.0)
+    active_car.set_meta("speed", speed)
+    player.global_position = active_car.global_position + Vector3(0,1.2,0)
+    player.velocity = Vector3.ZERO
     update_hud()
 
-func _update_police(delta):
-    police_timer += delta
-    if police_timer > 8.0 and wanted > 0:
-        police_timer = 0.0
-        cash = max(cash - 100, 0)
-        wanted = max(wanted - 1, 0)
-        update_hud()
+func try_enter_car_or_interact():
+    var nearest: CharacterBody3D = null
+    var best := 3.8
+    for car in cars:
+        var d := player.global_position.distance_to(car.global_position)
+        if d < best:
+            best = d
+            nearest = car
+    if nearest:
+        enter_car(nearest)
+    else:
+        interact()
 
-func _show_panel(message: String):
-    panel_text.text = message
+func enter_car(car: CharacterBody3D):
+    active_car = car
+    player.visible = false
+    player.set_physics_process(false)
+    update_hud()
     panel.visible = true
+    panel_text.text = "Ты сел в автомобиль: %s\n\nW / RB — газ\nS / LB — тормоз\nЛевый стик — поворот\nE / A — выйти" % car.name
 
-func update_hud():
-    if hud:
-        hud.text = "URBAN LIFE I  |  Деньги: $%s  |  Бензин: %d%%  |  Здоровье: %s" % [cash, int(fuel), health]
+func exit_car():
+    if not active_car:
+        return
+    var exit_pos := active_car.global_position + active_car.global_transform.basis.x * 2.5 + Vector3(0,0.5,0)
+    player.global_position = exit_pos
+    player.visible = true
+    player.set_physics_process(true)
+    active_car.set_meta("speed", 0.0)
+    active_car = null
+    panel.visible = false
+    update_hud()
+
+func interact():
+    var p := player.global_position
+    if p.distance_to(Vector3(-30,0,25)) < 12:
+        do_job()
+    elif p.distance_to(Vector3(-30,0,-15)) < 12:
+        shop()
+    elif p.distance_to(Vector3(32,0,35)) < 13:
+        hospital()
+    elif p.distance_to(Vector3(18,0,25)) < 12:
+        open_garage()
+    elif p.distance_to(Vector3(-48,0,-20)) < 13:
+        police_station()
+    elif p.distance_to(Vector3(35,0,-20)) < 14:
+        refuel()
+    elif p.distance_to(Vector3(52,0,10)) < 14:
+        buy_home()
+    else:
+        panel.visible = true
+        panel_text.text = "РЯДОМ НЕТ ДОСТУПНЫХ ДЕЙСТВИЙ.\nПодойди ближе к зданию или машине."
+
+func open_phone():
+    panel.visible = true
+    panel_text.text = "СМАРТФОН\n\nБаланс: $%d\nЗдоровье: %d%%\nБензин: %.0f%%\nМиссия: %s\n\nESC / B — закрыть" % [cash, health, fuel, mission_names[mission_stage] if mission_stage < mission_names.size() else "Выполнено"]
+
+func open_garage():
+    panel.visible = true
+    var list := "ГАРАЖ\n\nТвои машины:\n"
+    for car in cars:
+        list += "• " + str(car.name) + (" (ты за рулём)" if car == active_car else "") + "\n"
+    panel_text.text = list + "\nПодойди к машине и нажми E / A, чтобы сесть."
+
+func complete_mission():
+    if mission_stage < mission_names.size():
+        cash += 1200
+        panel_text.text += "\n\nМИССИЯ ВЫПОЛНЕНА! Награда: $1200"
+        mission_stage += 1
+        update_hud()
+        save_game()
+
+func do_job():
+    cash += 1500 if not job_done else 500
+    job_done = true
+    panel.visible = true
+    panel_text.text = "РАБОТА\n\nСмена завершена! Ты получил деньги."
+    if mission_stage == 1:
+        complete_mission()
+    update_hud()
+    save_game()
+
+func shop():
+    panel.visible = true
+    if cash >= 100:
+        cash -= 100
+        health = mini(100, health + 25)
+        panel_text.text = "МАГАЗИН\n\nТы купил еду за $100. Здоровье восстановлено."
+        if mission_stage == 0:
+            complete_mission()
+    else:
+        panel_text.text = "МАГАЗИН\n\nНедостаточно денег."
+    update_hud()
+    save_game()
+
+func hospital():
+    panel.visible = true
+    if health < 100:
+        health = 100
+        cash = maxi(0, cash - 300)
+        panel_text.text = "БОЛЬНИЦА\n\nЗдоровье восстановлено. Оплата: $300."
+    else:
+        panel_text.text = "БОЛЬНИЦА\n\nТы здоров."
+    update_hud()
+    save_game()
+
+func police_station():
+    wanted = 0
+    police_timer = 0
+    panel.visible = true
+    panel_text.text = "ПОЛИЦЕЙСКИЙ УЧАСТОК\n\nУровень розыска сброшен."
+    update_hud()
+    save_game()
+
+func refuel():
+    panel.visible = true
+    var missing := 100.0 - fuel
+    var cost := int(ceil(missing * 12.0))
+    if missing < 1:
+        panel_text.text = "АЗС\n\nБак уже полный."
+        return
+    if cash >= cost:
+        cash -= cost
+        fuel = 100.0
+        panel_text.text = "АЗС\n\nБак заправлен. Оплата: $%d." % cost
+        if mission_stage == 2:
+            complete_mission()
+    else:
+        panel_text.text = "АЗС\n\nНе хватает денег. Нужно $%d." % cost
+    update_hud()
+    save_game()
+
+func buy_home():
+    panel.visible = true
+    var home_name := "Дом на холме"
+    if owned_homes.has(home_name):
+        panel_text.text = "Этот дом уже твой."
+    elif cash >= 12000:
+        cash -= 12000
+        owned_homes.append(home_name)
+        panel_text.text = "ПОКУПКА УСПЕШНА! Теперь у тебя есть дом на холме."
+    else:
+        panel_text.text = "Дом стоит $12000. Пока не хватает денег."
+    update_hud()
+    save_game()
 
 func save_game():
-    var data := {"cash": cash, "fuel": fuel, "health": health, "wanted": wanted, "mission_stage": mission_stage}
-    var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-    if file:
-        file.store_string(JSON.stringify(data))
+    var data := {"cash":cash, "fuel":fuel, "health":health, "wanted":wanted, "owned_homes":owned_homes, "owned_cars":owned_cars, "selected_car":selected_car, "job_done":job_done, "mission_stage":mission_stage}
+    var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+    if f:
+        f.store_string(JSON.stringify(data))
 
 func load_game():
     if not FileAccess.file_exists(SAVE_PATH):
         return
-    var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
-    if file:
-        var data = JSON.parse_string(file.get_as_text())
-        if data is Dictionary:
-            cash = int(data.get("cash", cash))
-            fuel = float(data.get("fuel", fuel))
-            health = int(data.get("health", health))
-            wanted = int(data.get("wanted", wanted))
-            mission_stage = int(data.get("mission_stage", mission_stage))
-
-func _notification(what):
-    if what == NOTIFICATION_WM_CLOSE_REQUEST:
-        save_game()
+    var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+    if not f:
+        return
+    var data = JSON.parse_string(f.get_as_text())
+    if typeof(data) == TYPE_DICTIONARY:
+        cash = int(data.get("cash",cash))
+        fuel = float(data.get("fuel",fuel))
+        health = int(data.get("health",health))
+        wanted = int(data.get("wanted",wanted))
+        owned_homes = data.get("owned_homes",owned_homes)
+        owned_cars = data.get("owned_cars",owned_cars)
+        selected_car = str(data.get("selected_car",selected_car))
+        job_done = bool(data.get("job_done",job_done))
+        mission_stage = clampi(int(data.get("mission_stage",mission_stage)), 0, mission_names.size())
