@@ -138,7 +138,7 @@ func _make_tree(pos: Vector3):
 func _make_player():
     player = CharacterBody3D.new()
     player.name = "Player"
-    player.position = Vector3(0,1,0)
+    player.position = Vector3(0,0.2,0)
     var body := MeshInstance3D.new()
     var capsule := CapsuleMesh.new()
     capsule.height = 1.8
@@ -248,6 +248,8 @@ func _make_ui():
     _add_touch_button(layer, "БЕГ", Vector2(235, 625), "sprint")
     _add_touch_button(layer, "ДЕЙСТВИЕ", Vector2(1080, 570), "interact")
     _add_touch_button(layer, "ТЕЛЕФОН", Vector2(1080, 475), "phone")
+    _add_touch_button(layer, "ГАРАЖ", Vector2(1080, 375), "garage")
+    _add_touch_button(layer, "ЗАКРЫТЬ", Vector2(1080, 275), "close_panel")
     _add_touch_button(layer, "ГАЗ", Vector2(965, 625), "accelerate")
     _add_touch_button(layer, "ТОРМОЗ", Vector2(965, 525), "brake")
 
@@ -273,7 +275,8 @@ func update_hud():
     var mode := "Пешком"
     if active_car:
         mode = "За рулём: " + str(active_car.name)
-    hud.text = "URBAN LIFE I | $%d | HP %d | Бензин %.0f%% | %s" % [cash, health, fuel, mode]
+    var mission := mission_names[mission_stage] if mission_stage < mission_names.size() else "Все задания выполнены!"
+    hud.text = "URBAN LIFE I | $%d | HP %d | Бензин %.0f%% | %s\\nЗадание: %s" % [cash, health, fuel, mode, mission]
 
 func _physics_process(delta):
     if active_car:
@@ -306,11 +309,17 @@ func _walk_player(delta):
     var speed := 9.0 if Input.is_action_pressed("sprint") else 5.0
     player.velocity.x = dir.x * speed
     player.velocity.z = dir.z * speed
+    if dir.length() > 0.1:
+        var target_angle := atan2(-dir.x, -dir.z)
+        player.rotation.y = lerp_angle(player.rotation.y, target_angle, 10.0 * delta)
     if not player.is_on_floor():
         player.velocity.y -= 22.0 * delta
     else:
         player.velocity.y = 0
     player.move_and_slide()
+    if player.global_position.y < -8.0:
+        player.global_position = Vector3(0, 0.25, 0)
+        player.velocity = Vector3.ZERO
 
 func _drive_car(delta):
     if fuel <= 0.0:
