@@ -19,9 +19,16 @@ jobs:
         run: |
           set -euxo pipefail
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable" "$HOME/.android"
-          curl -L --fail -o /tmp/godot_templates.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-          unzip -p /tmp/godot_templates.tpz templates/android_debug.apk > "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
-          unzip -p /tmp/godot_templates.tpz templates/android_release.apk > "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk"
+          python3 - <<'PY'
+          import urllib.request, zipfile
+          url = "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz"
+          archive = "/tmp/godot_templates.tpz"
+          urllib.request.urlretrieve(url, archive)
+          with zipfile.ZipFile(archive) as z:
+              for name in ("android_debug.apk", "android_release.apk"):
+                  with z.open("templates/" + name) as src, open(f"{__import__('os').environ['HOME']}/.local/share/godot/export_templates/4.3.stable/{name}", "wb") as dst:
+                      dst.write(src.read())
+          PY
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" -noprompt
 
       - name: Import project
