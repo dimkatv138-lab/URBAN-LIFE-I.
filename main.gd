@@ -276,7 +276,7 @@ func update_hud():
     if active_car:
         mode = "За рулём: " + str(active_car.name)
     var mission := mission_names[mission_stage] if mission_stage < mission_names.size() else "Все задания выполнены!"
-    hud.text = "URBAN LIFE I | $%d | HP %d | Бензин %.0f%% | %s\\nЗадание: %s" % [cash, health, fuel, mode, mission]
+    hud.text = "URBAN LIFE I | $%d | HP %d | Бензин %.0f%% | %s\nЗадание: %s" % [cash, health, fuel, mode, mission]
 
 func _physics_process(delta):
     if active_car:
